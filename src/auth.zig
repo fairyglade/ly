@@ -421,12 +421,21 @@ fn loginConv(
     return status;
 }
 
-fn getFreeDisplay() !u8 {
+fn getFreeDisplay(io: std.Io) !u8 {
     var buf: [15]u8 = undefined;
+    var sock_buf: [20]u8 = undefined;
     var i: u8 = 0;
     while (i < 200) : (i += 1) {
         const xlock = try std.fmt.bufPrintSentinel(&buf, "/tmp/.X{d}-lock", .{i}, 0);
         if (interop.isError(std.posix.system.access(xlock.ptr, std.posix.F_OK))) break;
+        // a killed X server leaves its lock and socket; reuse the display only if we can remove them
+        const pid = getXPid(io, i) catch continue;
+        std.posix.kill(pid, @enumFromInt(0)) catch |e| if (e == error.ProcessNotFound) {
+            const sock = try std.fmt.bufPrint(&sock_buf, "/tmp/.X11-unix/X{d}", .{i});
+            std.Io.Dir.deleteFileAbsolute(io, sock) catch |err| if (err != error.FileNotFound) continue;
+            std.Io.Dir.deleteFileAbsolute(io, xlock) catch continue;
+            break;
+        };
     }
     return i;
 }
@@ -557,7 +566,7 @@ fn executeX11Cmd(log_file: *LogFile, allocator: std.mem.Allocator, io: std.Io, s
     var xauth_buffer: [256]u8 = undefined;
 
     try log_file.info(io, "auth/x11", "getting free display", .{});
-    const display_num = try getFreeDisplay();
+    const display_num = try getFreeDisplay(io);
     var buf: [4]u8 = undefined;
     const display_name = try std.fmt.bufPrint(&buf, ":{d}", .{display_num});
     try log_file.info(io, "auth/x11", "got free display: {d}", .{display_num});
