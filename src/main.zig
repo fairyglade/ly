@@ -556,8 +556,8 @@ pub fn main(init: std.process.Init) !void {
         null,
         state.buffer.fg,
         state.buffer.bg,
-        &updateClock,
-        &calculateClockTimeout,
+        if (state.config.clock != null) &updateClock else null,
+        if (state.config.clock != null) &calculateClockTimeout else null,
     );
     defer state.clock_label.deinit();
 
@@ -582,8 +582,8 @@ pub fn main(init: std.process.Init) !void {
             .none, .en => .en,
             .fa => .fa,
         },
-        &updateBigClock,
-        &calculateBigClockTimeout,
+        if (state.config.bigclock != .none) &updateBigClock else null,
+        if (state.config.bigclock != .none) &calculateBigClockTimeout else null,
     );
     defer state.bigclock_label.deinit();
 
@@ -1864,6 +1864,7 @@ fn updateClock(self: *Label, ptr: *anyopaque) !void {
 
         if (clock_str.len == 0) {
             self.update_fn = null;
+            self.calculate_timeout_fn = null;
             try state.info_line.addMessage(
                 state.lang.err_clock_too_long,
                 state.config.error_bg,
