@@ -13,8 +13,8 @@
             .hash = "translate_c-0.0.0-Q_BUWoROBwAyokT5SJSw4YIrwdLd1w53i-pEYwBDqXZt",
         },
         .zlua = .{
-            .url = "git+https://github.com/natecraddock/ziglua?ref=master#ce59a325718d00c4b24364d482f9efa370a9bf09",
-            .hash = "zlua-0.1.0-hGRpCwmZBQDixqie-LjxX4vsguYaVT77Hd17csjHvQ5Y",
+            .url = "git+https://github.com/natecraddock/ziglua?ref=master#89b445c92113170c4ca2ff16b256cd24f300c743",
+            .hash = "zlua-0.1.0-hGRpC1yrBQD9E43yOh9oeuNDrmg2hQwCD_3GmJdI1bCn",
         },
     },
     .paths = .{
