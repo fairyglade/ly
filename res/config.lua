@@ -101,6 +101,7 @@ ly = {
     -- none -> Disabled (default)
     -- en   -> English
     -- fa   -> Farsi
+    -- ar   -> Arabic
     bigclock = "none",
 
     -- Set bigclock to 12-hour notation.

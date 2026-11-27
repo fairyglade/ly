@@ -54,6 +54,7 @@ pub const Bigclock = enum {
     none,
     en,
     fa,
+    ar,
 };
 
 pub const DurOffsetAlignment = enum {

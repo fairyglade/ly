@@ -8,6 +8,7 @@ const interop = ly_core.interop;
 
 const en = @import("bigLabelLocales/en.zig");
 const fa = @import("bigLabelLocales/fa.zig");
+const ar = @import("bigLabelLocales/ar.zig");
 const Cell = @import("../Cell.zig");
 const Position = @import("../Position.zig");
 const TerminalBuffer = @import("../TerminalBuffer.zig");
@@ -48,6 +49,7 @@ pub const LocaleChars = struct {
 pub const BigLabelLocale = enum {
     en,
     fa,
+    ar,
 };
 
 instance: ?Widget = null,
@@ -271,6 +273,7 @@ fn alphaBlit(x: usize, y: usize, tb_width: usize, tb_height: usize, cells: [CHAR
 
 fn toBigNumber(char: u8, locale: BigLabelLocale) [CHAR_SIZE]u21 {
     const locale_chars = switch (locale) {
+        .ar => ar.locale_chars,
         .fa => fa.locale_chars,
         .en => en.locale_chars,
     };

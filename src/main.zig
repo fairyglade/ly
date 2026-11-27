@@ -581,6 +581,7 @@ pub fn main(init: std.process.Init) !void {
         switch (state.config.bigclock) {
             .none, .en => .en,
             .fa => .fa,
+            .ar => .ar,
         },
         if (state.config.bigclock != .none) &updateBigClock else null,
         if (state.config.bigclock != .none) &calculateBigClockTimeout else null,
