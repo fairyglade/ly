@@ -110,6 +110,10 @@ ly = {
     -- Set bigclock to show the seconds.
     bigclock_seconds = false,
 
+    -- Foreground color of the bigclock's outline
+    -- If null, no outline is drawn
+    bigclock_outline_fg = nil,
+
     -- Blank main box background
     -- Setting to false will make it transparent
     blank_box = true,
