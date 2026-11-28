@@ -184,7 +184,7 @@ fn startSession(
     // Reset the XDG environment variables
     try log_file.info(io, "auth/env", "resetting xdg environment variables", .{});
     try setXdgEnv(allocator, tty_str, current_environment);
-    try setXdgRuntimeDir(allocator, io);
+    try setXdgRuntimeDir(allocator, io, log_file);
 
     // Set the PAM variables
     const pam_env_vars: ?[*:null]?[*:0]u8 = interop.pam.pam_getenvlist(handle);
@@ -254,16 +254,27 @@ fn setXdgEnv(allocator: std.mem.Allocator, tty_str: []u8, environment: Environme
     try interop.setEnvironmentVariable(allocator, "XDG_VTNR", tty_str, false);
 }
 
-fn setXdgRuntimeDir(allocator: std.mem.Allocator, io: std.Io) !void {
-    // The "/run/user/%d" directory is not available on some operating systems,
-    // like FreeBSD and Alpine
+fn setXdgRuntimeDir(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    log_file: *LogFile,
+) !void {
     const uid = std.posix.system.getuid();
     var uid_buffer: [32]u8 = undefined; // No UID can be larger than this
     const uid_str = try std.fmt.bufPrint(&uid_buffer, "/run/user/{d}", .{uid});
 
+    // The "/run/user/%d" directory is not available on some operating systems,
+    // like FreeBSD and Alpine, or may not be accessible. In that case, leave
+    // XDG_RUNTIME_DIR alone so that PAM can provide it (e.g. pam_xdg)
     var xdg_dir = std.Io.Dir.openDirAbsolute(io, uid_str, .{}) catch |err| {
-        if (err == error.FileNotFound) return;
-        return err;
+        if (err != error.FileNotFound and err != error.AccessDenied) return err;
+        try log_file.info(
+            io,
+            "auth/env",
+            "can't open {s}: {s}",
+            .{ uid_str, @errorName(err) },
+        );
+        return;
     };
     xdg_dir.close(io);
 
