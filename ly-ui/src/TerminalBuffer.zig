@@ -15,6 +15,8 @@ const Widget = @import("Widget.zig");
 
 const TerminalBuffer = @This();
 
+const replacement_character: u21 = 0xFFFD;
+
 pub const KeybindCallbackFn = *const fn (*anyopaque) anyerror!bool;
 pub const KeybindMap = std.AutoHashMap(keyboard.Key, struct {
     callback: KeybindCallbackFn,
@@ -497,40 +499,155 @@ pub fn simulateKeybind(self: *TerminalBuffer, io: std.Io, keybind: []const u8) !
     return true;
 }
 
+/// Decode the next UTF-8 codepoint from `text` starting at offset.
+/// Returns the codepoint and its number of bytes (1, 2, 3, or 4).
+/// On failure, returns the replacement character and 1.
+fn decodeCodepoint(text: []const u8, offset: usize) struct { u21, u3 } {
+    const byte = text[offset];
+    // std.unicode.utf8ByteSequenceLength never returns 0 on success
+    const cp_len: u3 = std.unicode.utf8ByteSequenceLength(byte) catch 0;
+
+    // When the function call above fails or we detect an incomplete utf8 byte sequence,
+    // fall back to replacement character.
+    if (cp_len == 0 or offset + cp_len > text.len) {
+        return .{ replacement_character, 1 };
+    }
+
+    const cp: u21 = switch (cp_len) {
+        1 => byte,
+        2 => std.unicode.utf8Decode2(text[offset..][0..2].*) catch replacement_character,
+        3 => std.unicode.utf8Decode3(text[offset..][0..3].*) catch replacement_character,
+        4 => std.unicode.utf8Decode4(text[offset..][0..4].*) catch replacement_character,
+        else => unreachable,
+    };
+
+    return if (cp == replacement_character) .{ cp, 1 } else .{ cp, cp_len };
+}
+
+pub const Limit = enum(usize) {
+    unlimited = std.math.maxInt(usize),
+    _,
+
+    /// `math.maxInt(usize)` is interpreted to mean `.unlimited`.
+    pub fn limited(n: usize) Limit {
+        return @fromBackingInt(n);
+    }
+};
+
+/// Renders `text` as UTF-8 codepoints at position (x, y), confined to
+/// `max_length` columns. Rendering stops when `max_length` is exhausted.
+/// Invalid UTF-8 bytes and non-printable codepoints are rendered as U+FFFD
+/// with width 1.
 pub fn drawText(
     text: []const u8,
     x: usize,
     y: usize,
+    max_length: Limit,
     fg: u32,
     bg: u32,
 ) !void {
-    const utf8view = std.unicode.Utf8View.init(text) catch return;
-    var utf8 = utf8view.iterator();
+    var i: usize = 0;
+    var col: usize = x;
 
-    var i = x;
-    while (utf8.nextCodepoint()) |codepoint| : (i += @intCast(termbox.tb_wcwidth(codepoint))) {
-        const cell = Cell.init(codepoint, fg, bg);
-        try cell.put(i, y);
+    while (i < text.len) {
+        const cp, const len = decodeCodepoint(text, i);
+        i += len;
+
+        const w = termbox.tb_wcwidth(cp);
+        const ch: u21 = if (w <= 0) replacement_character else cp;
+        const cw: usize = if (w <= 0) 1 else @intCast(w);
+        // When max_length is .unlimited, this check will always be false
+        if (col - x + cw > @backingInt(max_length)) break;
+        const cell = Cell.init(ch, fg, bg);
+        try cell.put(col, y);
+        col += cw;
     }
 }
 
-pub fn drawConfinedText(
+/// Counts how many display lines `text` occupies when wrapped to `width` columns.
+/// Invalid UTF-8 bytes and non-printable codepoints are counted as U+FFFD with width 1.
+/// Assumes no text wrapping when width is 0, so returns 1 in that case.
+pub fn lineCount(text: []const u8, width: usize) usize {
+    if (width == 0) return 1;
+
+    var col: usize = 0; // current column we're iterating on; always <= width
+    var lines: usize = 1;
+    var i: usize = 0;
+
+    while (i < text.len) {
+        const cp, const len = decodeCodepoint(text, i);
+        i += len;
+
+        const w = termbox.tb_wcwidth(cp);
+        var cw: usize = if (w <= 0) 1 else @intCast(w);
+
+        // we print replacement_character when width is so small
+        // that a single codepoint does not fit
+        cw = if (cw > width) 1 else cw;
+        // after this, cw <= width
+
+        if (col + cw > width) {
+            lines += 1;
+            col = cw;
+        } else {
+            col += cw;
+        }
+    }
+
+    return lines;
+}
+
+/// Renders `text` with line wrapping at `width` columns. Skips the first
+/// `begin_height` display lines and draws at most `height` display lines.
+/// Invalid UTF-8 bytes and non-printable codepoints are rendered as U+FFFD.
+/// Does nothing when `width` is 0.
+pub fn drawWrappedText(
     text: []const u8,
     x: usize,
     y: usize,
-    max_length: usize,
+    width: usize,
+    height: usize,
+    begin_height: usize,
     fg: u32,
     bg: u32,
 ) !void {
-    const utf8view = std.unicode.Utf8View.init(text) catch return;
-    var utf8 = utf8view.iterator();
+    if (width == 0) return;
 
-    var i = x;
-    while (utf8.nextCodepoint()) |codepoint| : (i += @intCast(termbox.tb_wcwidth(codepoint))) {
-        if (i - x >= max_length) break;
+    var col: usize = 0; // current column we're iterating on; always <= width
+    var line: usize = 0; // # of line we've iterated over
+    var i: usize = 0; // current byte we're iterating on
 
-        const cell = Cell.init(codepoint, fg, bg);
-        try cell.put(i, y);
+    while (i < text.len) {
+        const cp, const len = decodeCodepoint(text, i);
+        i += len;
+
+        // we print replacement_character when width is too small
+        // that a single codepoint does not fit, or when w is <= 0
+        var ch: u21 = replacement_character;
+        var cw: usize = 1;
+
+        const w = termbox.tb_wcwidth(cp);
+        if (w > 0 and w <= width) {
+            ch = cp;
+            cw = @intCast(w);
+        }
+        // after this, cw <= width
+
+        if (col + cw > width) {
+            line += 1;
+            col = 0;
+        }
+        // after this, col + cw <= width
+
+        blk: {
+            if (line < begin_height) break :blk;
+            const row = line - begin_height;
+            if (row >= height) break :blk;
+            const cell = Cell.init(ch, fg, bg);
+            try cell.put(x + col, y + row);
+        }
+
+        col += cw;
     }
 }
 

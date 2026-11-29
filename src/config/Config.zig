@@ -46,6 +46,7 @@ corner_top_left: []const u8 = "shutdown,restart,britup,britdown,password battery
 corner_top_right: []const u8 = "clock numlock,capslock",
 custom_bind_width: ?u32 = null,
 custom_sessions: []const u8 = build_options.config_directory ++ "/ly/custom-sessions",
+debug_console: bool = false,
 default_input: Input = .login,
 doom_fire_height: u8 = 6,
 doom_fire_spread: u8 = 2,

@@ -299,6 +299,6 @@ fn luaPutLabel(state: ?*zlua.LuaState) callconv(.c) c_int {
         const t = lua.typeName(lua.typeOf(5));
         lua.raiseErrorStr(MSG ++ "y to usize", .{t.ptr});
     };
-    TerminalBuffer.drawText(str, x, y, fg, bg) catch {};
+    TerminalBuffer.drawText(str, x, y, .unlimited, fg, bg) catch {};
     return 0;
 }

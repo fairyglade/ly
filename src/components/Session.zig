@@ -112,11 +112,11 @@ fn drawItem(label: *EnvironmentLabel, env: Env, x: usize, y: usize, width: usize
     const x_offset = if (label.text_in_center and width >= length) (width - length) / 2 else 0;
 
     label.cursor = length + x_offset;
-    TerminalBuffer.drawConfinedText(
+    TerminalBuffer.drawText(
         env.environment.name,
         x + x_offset,
         y,
-        width,
+        .limited(width),
         label.fg,
         label.bg,
     ) catch {};

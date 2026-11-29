@@ -109,22 +109,11 @@ pub fn childrenPosition(self: Label) Position {
 }
 
 fn draw(self: *Label) void {
-    if (self.max_width) |width| {
-        TerminalBuffer.drawConfinedText(
-            self.text,
-            self.component_pos.x,
-            self.component_pos.y,
-            width,
-            self.fg,
-            self.bg,
-        ) catch {};
-        return;
-    }
-
     TerminalBuffer.drawText(
         self.text,
         self.component_pos.x,
         self.component_pos.y,
+        if (self.max_width) |width| .limited(width) else .unlimited,
         self.fg,
         self.bg,
     ) catch {};

@@ -184,6 +184,7 @@ fn draw(self: *Text) void {
         visible_slice,
         self.component_pos.x,
         self.component_pos.y,
+        .unlimited,
         self.fg,
         self.bg,
     ) catch {};

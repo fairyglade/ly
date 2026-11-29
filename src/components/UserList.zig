@@ -136,11 +136,11 @@ fn drawItem(label: *UserLabel, user: User, x: usize, y: usize, width: usize) voi
     const x_offset = if (label.text_in_center and width >= length) (width - length) / 2 else 0;
 
     label.cursor = length + x_offset;
-    TerminalBuffer.drawConfinedText(
+    TerminalBuffer.drawText(
         user.name,
         x + x_offset,
         y,
-        width,
+        .limited(width),
         label.fg,
         label.bg,
     ) catch {};

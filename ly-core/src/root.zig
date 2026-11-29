@@ -6,6 +6,7 @@ pub const Lua = zlua.Lua;
 
 pub const interop = @import("interop.zig");
 pub const UidRange = @import("UidRange.zig");
+pub const Logger = @import("Logger.zig");
 pub const LogFile = @import("LogFile.zig");
 pub const SharedError = @import("SharedError.zig");
 pub const custom = @import("custom.zig");

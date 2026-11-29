@@ -35,6 +35,8 @@ const Matrix = @import("animations/Matrix.zig");
 const Lua = @import("animations/Lua.zig");
 const auth = @import("auth.zig");
 const InfoLine = @import("components/InfoLine.zig");
+const LogConsole = @import("components/LogConsole.zig");
+const Logger = ly_core.Logger;
 const Session = @import("components/Session.zig");
 const UserList = @import("components/UserList.zig");
 const Config = @import("config/Config.zig");
@@ -105,6 +107,7 @@ const UiState = struct {
     bigclock_label: BigLabel,
     box: Box,
     info_line: InfoLine,
+    debug_console: ?LogConsole,
     animate: bool,
     session: Session,
     saved_username: ?[]const u8,
@@ -130,6 +133,45 @@ const UiState = struct {
     custom_binds: std.ArrayList(CustomBindLabel),
     custom_info: std.ArrayList(CustomInfoLabel),
     tty_cache: [std.math.maxInt(u8)]?u8,
+};
+
+/// restore terminal to normal mode before panic
+pub const panic = std.debug.FullPanic(panicFn);
+
+pub fn panicFn(msg: []const u8, first_trace_addr: ?usize) noreturn {
+    TerminalBuffer.shutdown() catch {};
+    std.debug.defaultPanic(msg, first_trace_addr);
+}
+
+var global_logger: std.atomic.Value(?*Logger) = .init(null);
+/// log to the global logger if available; otherwise just use default log function
+pub fn logFn(
+    comptime level: std.log.Level,
+    comptime scope: @EnumLiteral(),
+    comptime format: []const u8,
+    args: anytype,
+) void {
+    const logger = global_logger.load(.acquire);
+    if (logger) |l| {
+        l.mutex.lockUncancelable(l.io);
+        defer l.mutex.unlock(l.io);
+
+        l.level = level;
+        const terminal = l.terminal();
+        std.log.defaultLogFileTerminal(
+            level,
+            scope,
+            format,
+            args,
+            terminal,
+        ) catch {};
+        l.writer.flush() catch {};
+    } else {
+        std.log.defaultLog(level, scope, format, args);
+    }
+}
+pub const std_options: std.Options = .{
+    .logFn = logFn,
 };
 
 var shutdown = false;
@@ -162,6 +204,14 @@ pub fn main(init: std.process.Init) !void {
 
     state.allocator = gpa.allocator();
 
+    var logger_buffer: [64]u8 = undefined;
+    var logger = Logger.init(state.allocator, state.io, &logger_buffer);
+    global_logger.store(&logger, .release);
+    defer {
+        logger.deinit();
+        global_logger.store(null, .release);
+    }
+
     // Load arguments
     const params = comptime clap.parseParamsComptime(
         \\-h, --help                Shows all commands.
@@ -185,8 +235,6 @@ pub fn main(init: std.process.Init) !void {
     defer if (old_save_parser) |*str| str.deinit();
 
     state.use_kmscon_vt = false;
-
-    var start_cmd_exit_code: u8 = 0;
 
     state.saved_users = SavedUsers.init();
     defer state.saved_users.deinit(state.allocator);
@@ -369,11 +417,12 @@ pub fn main(init: std.process.Init) !void {
 
     var log_file_buffer: [1024]u8 = undefined;
 
-    state.log_file = try LogFile.init(state.io, state.config.ly_log, &log_file_buffer);
+    state.log_file = try LogFile.init(state.io, state.config.ly_log, &log_file_buffer, &logger);
     defer state.log_file.deinit(state.io);
 
     try state.log_file.info(state.io, "tui", "using {s} vt", .{if (state.use_kmscon_vt) "kmscon" else "default"});
 
+    var start_cmd_exit_code: u8 = 0;
     if (state.config.start_cmd) |start_cmd| handle_start_cmd: {
         var process = std.process.spawn(state.io, .{
             .argv = &[_][]const u8{ "/bin/sh", "-c", start_cmd },
@@ -613,6 +662,20 @@ pub fn main(init: std.process.Init) !void {
         state.buffer.bg,
     );
     defer state.info_line.deinit();
+
+    state.debug_console = if (state.config.debug_console) LogConsole.init(
+        &state.buffer,
+        &logger,
+        state.config.margin_box_h,
+        0,
+        !state.config.hide_borders,
+        state.config.blank_box,
+        state.config.box_title,
+        null,
+        state.buffer.border_fg,
+        state.buffer.fg,
+        state.buffer.bg,
+    ) else null;
 
     try state.buffer.registerKeybind(state.io, &state.info_line.label.keybinds, "H", &viGoLeft, &state);
     try state.buffer.registerKeybind(state.io, &state.info_line.label.keybinds, "L", &viGoRight, &state);
@@ -1275,6 +1338,7 @@ pub fn main(init: std.process.Init) !void {
     try layer2.append(state.allocator, state.capslock_label.widget());
     try layer2.append(state.allocator, state.box.widget());
     try layer2.append(state.allocator, info_line_widget);
+    if (state.debug_console) |*c| try layer2.append(state.allocator, c.widget());
     try layer2.append(state.allocator, state.session_specifier_label.widget());
     try layer2.append(state.allocator, session_widget);
     try layer2.append(state.allocator, state.login_label.widget());
@@ -2320,6 +2384,7 @@ fn positionWidgets(ptr: *anyopaque) !void {
     try positionCorner(state, state.config.corner_bottom_left, .bottomLeft, &positioned);
     try positionCorner(state, state.config.corner_bottom_right, .bottomRight, &positioned);
 
+    // bounding box
     var bb_height = state.box.height;
     var bb_width = state.box.width;
     const clock_text_len = TerminalBuffer.strWidth(state.bigclock_label.text) * (BigLabel.CHAR_WIDTH + 1);
@@ -2358,6 +2423,13 @@ fn positionWidgets(ptr: *anyopaque) !void {
     state.box.positionXY(TerminalBuffer.START_POSITION
         .addX(h_position + bwidth / 2)
         .addY(v_position + bheight));
+    if (state.debug_console) |*console| {
+        console.box.width = state.buffer.width - 2;
+        console.box.height = state.buffer.height - 2 -| (state.box.right_pos.y + 2);
+        console.positionXY(TerminalBuffer.START_POSITION
+            .addX(1)
+            .addY(2 + state.box.right_pos.y));
+    }
 
     state.info_line.label.positionY(state.box
         .childrenPosition());

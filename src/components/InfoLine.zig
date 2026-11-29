@@ -88,6 +88,7 @@ pub fn clearRendered(self: InfoLine, allocator: Allocator) !void {
         spaces,
         self.label.component_pos.x + 2,
         self.label.component_pos.y,
+        .unlimited,
         TerminalBuffer.Color.DEFAULT,
         TerminalBuffer.Color.DEFAULT,
     );
@@ -107,11 +108,11 @@ fn drawItem(label: *MessageLabel, message: Message, x: usize, y: usize, width: u
     const x_offset = if (label.text_in_center and width >= message.width) (width - message.width) / 2 else 0;
 
     label.cursor = message.width + x_offset;
-    TerminalBuffer.drawConfinedText(
+    TerminalBuffer.drawText(
         message.text,
         x + x_offset,
         y,
-        width,
+        .limited(width),
         message.fg,
         message.bg,
     ) catch {};

@@ -199,7 +199,7 @@ ly = {
     -- they'll be placed horizontally
     --
     -- Also, the order defines the vertical stack (first item is at the edge)
-    -- If items are separted by commas, they'll be placed horizontally
+    -- If items are separated by commas, they'll be placed horizontally
     -- It is possible to have both horizontal and vertical items on the same corner
 
     -- Bottom left
@@ -223,6 +223,9 @@ ly = {
     -- You can specify multiple directories,
     -- e.g. $CONFIG_DIRECTORY/ly/custom-sessions:$PREFIX_DIRECTORY/share/custom-sessions
     custom_sessions = "$CONFIG_DIRECTORY/ly/custom-sessions",
+
+    -- Enable/disable showing Ly's internal log output on the login screen
+    debug_console = false,
 
     -- Input box active by default on startup
     -- Available inputs: info_line, session, login, password

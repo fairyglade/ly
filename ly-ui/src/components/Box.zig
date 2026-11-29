@@ -21,7 +21,9 @@ border_fg: u32,
 title_fg: u32,
 bg: u32,
 update_fn: ?*const fn (*Box, *anyopaque) anyerror!void,
+/// top left. x and y MUST be >= 1
 left_pos: Position,
+/// bottom right. x and y MUST be >= 1
 right_pos: Position,
 children_pos: Position,
 
@@ -96,7 +98,7 @@ pub fn childrenPosition(self: Box) Position {
     return self.children_pos;
 }
 
-fn draw(self: *Box) void {
+pub fn draw(self: *Box) void {
     if (self.show_borders) {
         var left_up = Cell.init(
             self.buffer.box_chars.left_up,
@@ -157,22 +159,22 @@ fn draw(self: *Box) void {
     }
 
     if (self.top_title) |title| {
-        TerminalBuffer.drawConfinedText(
+        TerminalBuffer.drawText(
             title,
             self.left_pos.x,
             self.left_pos.y - 1,
-            self.width,
+            .limited(self.width),
             self.title_fg,
             self.bg,
         ) catch {};
     }
 
     if (self.bottom_title) |title| {
-        TerminalBuffer.drawConfinedText(
+        TerminalBuffer.drawText(
             title,
             self.left_pos.x,
             self.left_pos.y + self.height,
-            self.width,
+            .limited(self.width),
             self.title_fg,
             self.bg,
         ) catch {};
