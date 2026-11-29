@@ -77,6 +77,7 @@ pub fn build(b: *std.Build) !void {
     const fallback_tty = b.option(u8, "fallback_tty", "Set the fallback TTY (default is 2). This value gets embedded into the binary") orelse 2;
     const fallback_uid_min = b.option(std.posix.uid_t, "fallback_uid_min", "Set the fallback minimum UID (default is 1000). This value gets embedded into the binary") orelse 1000;
     const fallback_uid_max = b.option(std.posix.uid_t, "fallback_uid_max", "Set the fallback maximum UID (default is 60000). This value gets embedded into the binary") orelse 60000;
+    const additional_system_headers = b.option([]std.Build.LazyPath, "additional_system_headers", "Additional system header paths for ziglua") orelse &.{};
 
     const default_tty_str = try std.fmt.allocPrint(b.allocator, "{d}", .{default_tty});
 
@@ -106,6 +107,7 @@ pub fn build(b: *std.Build) !void {
         .target = target,
         .optimize = optimize,
         .lang = .luajit,
+        .additional_system_headers = additional_system_headers,
     });
     exe.root_module.addImport("zlua", zlua.module("zlua"));
 
