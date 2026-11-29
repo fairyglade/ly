@@ -118,13 +118,15 @@ fn processBytesWithoutNewline(self: *Logger, bytes: []const u8, newline_after: b
 
     // leftover can now append the new bytes
     const new_len = old_len + bytes.len;
+    // save the total bytes after eviction before allocation
+    self.total_bytes = total_bytes;
     const new_buf = self.allocator.alloc(u8, new_len) catch return error.WriteFailed;
     @memcpy(new_buf[0..old_len], self.leftover);
     @memcpy(new_buf[old_len..new_len], bytes);
     self.allocator.free(self.leftover);
     self.leftover = new_buf;
     // update self.total_bytes when new leftover allocation succeeds
-    self.total_bytes = total_bytes + bytes.len;
+    self.total_bytes += bytes.len;
 
     if (newline_after) try self.commitLeftover();
 }
