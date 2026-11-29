@@ -57,6 +57,10 @@ pub fn info(self: *LogFile, io: std.Io, category: []const u8, comptime message: 
     try self.log(io, .info, category, message, args);
 }
 
+pub fn warn(self: *LogFile, io: std.Io, category: []const u8, comptime message: []const u8, args: anytype) !void {
+    try self.log(io, .warn, category, message, args);
+}
+
 pub fn err(self: *LogFile, io: std.Io, category: []const u8, comptime message: []const u8, args: anytype) !void {
     try self.log(io, .err, category, message, args);
 }
