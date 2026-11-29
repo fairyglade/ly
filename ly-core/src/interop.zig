@@ -260,13 +260,17 @@ fn PlatformStruct() type {
             }
 
             pub fn shutdownSystemImpl() !void {
-                if (isError(unistd.reboot(reboot.RB_POWEROFF))) {
+                if (builtin.os.tag == .freebsd) {
+                    try std.posix.kill(1, .USR2);
+                } else if (isError(unistd.reboot(reboot.RB_POWEROFF))) {
                     return error.CouldntShutdown;
                 }
             }
 
             pub fn rebootSystemImpl() !void {
-                if (isError(unistd.reboot(reboot.RB_AUTOBOOT))) {
+                if (builtin.os.tag == .freebsd) {
+                    try std.posix.kill(1, .INT);
+                } else if (isError(unistd.reboot(reboot.RB_AUTOBOOT))) {
                     return error.CouldntReboot;
                 }
             }
