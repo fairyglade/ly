@@ -2343,6 +2343,22 @@ fn positionCorner(state: *UiState, config_str: []const u8, corner: Corner, posit
     }
 }
 
+fn relativeWidgetPosition(buf_width: usize, buf_height: usize, width: usize, height: usize, h_pos: f32, v_pos: f32) struct { usize, usize } {
+    const dheight = if (height + 1 > buf_height) 1 else buf_height - height - 1;
+    const dwidth = if (width + 1 > buf_width) 1 else buf_width - width - 1;
+
+    const max_v_position: f32 = @floatFromInt(dheight);
+    const max_h_position: f32 = @floatFromInt(dwidth);
+
+    const v_space: f32 = @floatFromInt(buf_height - height);
+    const v_position: usize = @intFromFloat(if (max_v_position < 1.0) 1.0 else std.math.clamp(v_space * v_pos, 1.0, max_v_position));
+
+    const h_space: f32 = @floatFromInt(buf_width - width);
+    const h_position: usize = @intFromFloat(if (max_h_position < 1.0) 1.0 else std.math.clamp(h_space * h_pos, 1.0, max_h_position));
+
+    return .{ h_position, v_position };
+}
+
 fn positionWidgets(ptr: *anyopaque) !void {
     var state: *UiState = @ptrCast(@alignCast(ptr));
 
@@ -2389,32 +2405,42 @@ fn positionWidgets(ptr: *anyopaque) !void {
     var bb_width = state.box.width;
     const clock_text_len = TerminalBuffer.strWidth(state.bigclock_label.text) * (BigLabel.CHAR_WIDTH + 1);
 
-    if (state.config.bigclock != .none) {
+    if (state.config.bigclock != .none and !state.config.bigclock_position_detached) {
         const gap: usize = if (state.config.bigclock_outline_fg != null) 3 else 2;
         bb_height += BigLabel.CHAR_HEIGHT + gap;
         bb_width = @max(bb_width, clock_text_len);
     }
 
-    const dheight = if (bb_height + 1 > state.buffer.height) 1 else state.buffer.height - bb_height - 1;
-    const dwidth = if (bb_width + 1 > state.buffer.width) 1 else state.buffer.width - bb_width - 1;
-
-    const max_v_position: f32 = @floatFromInt(dheight);
-    const max_h_position: f32 = @floatFromInt(dwidth);
-
     bb_height = @min(bb_height, state.buffer.height - 2);
     bb_width = @min(bb_width, state.buffer.width - 2);
 
-    const v_space: f32 = @floatFromInt(state.buffer.height - bb_height);
-    const v_position: usize = @intFromFloat(if (max_v_position < 1.0) 1.0 else std.math.clamp(v_space * state.config.box_position_v, 1.0, max_v_position));
-    const h_space: f32 = @floatFromInt(state.buffer.width - bb_width);
-    const h_position: usize = @intFromFloat(if (max_h_position < 1.0) 1.0 else std.math.clamp(h_space * state.config.box_position_h, 1.0, max_h_position));
+    const bb_coords = relativeWidgetPosition(
+        state.buffer.width, state.buffer.height,
+        bb_width, bb_height,
+        state.config.box_position_h, state.config.box_position_v
+    );
+
+    const h_position = bb_coords[0];
+    const v_position = bb_coords[1];
 
     if (state.config.bigclock != .none) {
-        const cwidth = if (clock_text_len > bb_width) 0 else bb_width - clock_text_len;
+        if (state.config.bigclock_position_detached) {
+            const bd_coords = relativeWidgetPosition(
+                state.buffer.width, state.buffer.height,
+                clock_text_len, BigLabel.CHAR_HEIGHT,
+                state.config.bigclock_position_h, state.config.bigclock_position_v
+            );
 
-        state.bigclock_label.positionXY(TerminalBuffer.START_POSITION
-            .addX(h_position + cwidth / 2)
-            .addY(v_position));
+            state.bigclock_label.positionXY(TerminalBuffer.START_POSITION
+                .addX(bd_coords[0])
+                .addY(bd_coords[1]));
+        } else {
+            const cwidth = if (clock_text_len > bb_width) 0 else bb_width - clock_text_len;
+
+            state.bigclock_label.positionXY(TerminalBuffer.START_POSITION
+                .addX(h_position + cwidth / 2)
+                .addY(v_position));
+        }
     }
 
     const bwidth = if (state.box.width > bb_width) 0 else bb_width - state.box.width;

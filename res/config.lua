@@ -114,6 +114,15 @@ ly = {
     -- If null, no outline is drawn
     bigclock_outline_fg = nil,
 
+    -- Detach bigclock from the login box to position it freely
+    bigclock_position_detached = false,
+
+    -- Relative horizontal position of bigclock from the end of the screen if detached
+    bigclock_position_h = 0.5,
+
+    -- Relative vertical position of bigclock from the end of the screen if detached
+    bigclock_position_v = 0.5,
+
     -- Blank main box background
     -- Setting to false will make it transparent
     blank_box = true,
