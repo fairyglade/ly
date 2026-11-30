@@ -1600,8 +1600,12 @@ fn authenticate(ptr: *anyopaque) !bool {
             .{},
         ) catch {};
 
-        const current: u8 = @intCast(state.login.?.label.current);
-        const login_users = state.login.?.label.list.items;
+        const maybe_current: ?u8 = if (state.login) |login_widget| @intCast(login_widget.label.current) else null;
+        var empty_users = [_]UserList.User{};
+        const login_users = if (state.login) |login_widget|
+            login_widget.label.list.items
+        else
+            &empty_users;
 
         // Try to update the local tty cache before overwriting,
         // since multiple instances can be running
@@ -1631,14 +1635,16 @@ fn authenticate(ptr: *anyopaque) !bool {
 
         if (state.login_text) |box| {
             try writer.print("0-{s}\n", .{box.text.items});
-        } else {
+        } else if (maybe_current) |current| {
             try writer.print("{d}\n", .{current});
         }
         for (login_users) |user| {
             try writer.print("{s}:{d}\n", .{ user.name, user.session_index.* });
         }
 
-        state.tty_cache[state.active_tty] = current;
+        if (maybe_current) |current| {
+            state.tty_cache[state.active_tty] = current;
+        }
         for (state.tty_cache, 0..) |maybe_user_index, tty_num| {
             if (maybe_user_index) |user_index| {
                 // Posix usernames can't contain a '/'
