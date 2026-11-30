@@ -19,6 +19,7 @@ const InstallType = enum {
 
 var dest_directory: []const u8 = undefined;
 var config_directory: []const u8 = undefined;
+var pam_directory: []const u8 = undefined;
 var prefix_directory: []const u8 = undefined;
 var executable_name: []const u8 = undefined;
 var init_system: InitSystem = undefined;
@@ -33,6 +34,7 @@ pub fn main(init: std.process.Init) !void {
     const install_type = std.meta.stringToEnum(InstallType, args.next().?).?;
     dest_directory = args.next().?;
     config_directory = args.next().?;
+    pam_directory = args.next().?;
     prefix_directory = args.next().?;
     executable_name = args.next().?;
     init_system = std.meta.stringToEnum(InitSystem, args.next().?).?;
@@ -66,7 +68,7 @@ pub fn main(init: std.process.Init) !void {
             };
             if (success) std.debug.print("info: deleted {s}\n", .{exe_path});
 
-            try deleteFile(allocator, io, config_directory, "/pam.d/ly", "ly pam file not found");
+            try deleteFile(allocator, io, pam_directory, "/pam.d/ly", "ly pam file not found");
 
             switch (init_system) {
                 .systemd => try deleteFile(allocator, io, prefix_directory, "/lib/systemd/system/ly@.service", "systemd service not found"),
@@ -195,7 +197,7 @@ fn installLy(allocator: std.mem.Allocator, io: std.Io, patch_map: PatchMap, inst
     }
 
     {
-        const pam_path = try std.Io.Dir.path.join(allocator, &[_][]const u8{ dest_directory, config_directory, "/pam.d" });
+        const pam_path = try std.Io.Dir.path.join(allocator, &[_][]const u8{ dest_directory, pam_directory, "/pam.d" });
         defer allocator.free(pam_path);
 
         std.Io.Dir.cwd().createDirPath(io, pam_path) catch {

@@ -36,6 +36,7 @@ fn InstallStep(
     comptime install_type: InstallType,
     dest_directory: []const u8,
     config_directory: []const u8,
+    pam_directory: []const u8,
     prefix_directory: []const u8,
     executable_name: []const u8,
     init_system: InitSystem,
@@ -54,6 +55,7 @@ fn InstallStep(
         std.enums.tagName(InstallType, install_type).?,
         dest_directory,
         config_directory,
+        pam_directory,
         prefix_directory,
         executable_name,
         std.enums.tagName(InitSystem, init_system).?,
@@ -66,6 +68,7 @@ fn InstallStep(
 pub fn build(b: *std.Build) !void {
     const dest_directory = b.option([]const u8, "dest_directory", "Specify a destination directory for installation") orelse "";
     const config_directory = b.option([]const u8, "config_directory", "Specify a default config directory (default is /etc). This path gets embedded into the binary") orelse "/etc";
+    const pam_directory = b.option([]const u8, "pam_directory", "Specify a default directory for the PAM authentication file (default is the config directory).") orelse config_directory;
     const prefix_directory = b.option([]const u8, "prefix_directory", "Specify a default prefix directory (default is /usr)") orelse "/usr";
     const executable_name = b.option([]const u8, "name", "Specify installed executable file name (default is ly)") orelse "ly";
     const init_system = b.option(InitSystem, "init_system", "Specify the target init system (default is systemd)") orelse .systemd;
@@ -137,6 +140,7 @@ pub fn build(b: *std.Build) !void {
         .installexe,
         dest_directory,
         config_directory,
+        pam_directory,
         prefix_directory,
         executable_name,
         init_system,
@@ -150,6 +154,7 @@ pub fn build(b: *std.Build) !void {
         .installnoconf,
         dest_directory,
         config_directory,
+        pam_directory,
         prefix_directory,
         executable_name,
         init_system,
@@ -163,6 +168,7 @@ pub fn build(b: *std.Build) !void {
         .uninstallexe,
         dest_directory,
         config_directory,
+        pam_directory,
         prefix_directory,
         executable_name,
         init_system,
@@ -176,6 +182,7 @@ pub fn build(b: *std.Build) !void {
         .uninstallnoconf,
         dest_directory,
         config_directory,
+        pam_directory,
         prefix_directory,
         executable_name,
         init_system,
