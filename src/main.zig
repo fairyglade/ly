@@ -62,7 +62,7 @@ fn signalHandler(sig: std.posix.SIG) callconv(.c) void {
     }
 
     TerminalBuffer.shutdown() catch {};
-    std.c.exit(@intCast(@intFromEnum(sig)));
+    std.c.exit(@intCast(@backingInt(sig)));
 }
 
 fn ttyControlTransferSignalHandler(_: std.posix.SIG) callconv(.c) void {
@@ -2350,10 +2350,10 @@ fn relativeWidgetPosition(buf_width: usize, buf_height: usize, width: usize, hei
     const max_v_position: f32 = @floatFromInt(dheight);
     const max_h_position: f32 = @floatFromInt(dwidth);
 
-    const v_space: f32 = @floatFromInt(buf_height - height);
+    const v_space: f32 = @floatFromInt(buf_height -| height);
     const v_position: usize = @intFromFloat(if (max_v_position < 1.0) 1.0 else std.math.clamp(v_space * v_pos, 1.0, max_v_position));
 
-    const h_space: f32 = @floatFromInt(buf_width - width);
+    const h_space: f32 = @floatFromInt(buf_width -| width);
     const h_position: usize = @intFromFloat(if (max_h_position < 1.0) 1.0 else std.math.clamp(h_space * h_pos, 1.0, max_h_position));
 
     return .{ h_position, v_position };
@@ -2411,13 +2411,13 @@ fn positionWidgets(ptr: *anyopaque) !void {
         bb_width = @max(bb_width, clock_text_len);
     }
 
-    bb_height = @min(bb_height, state.buffer.height - 2);
-    bb_width = @min(bb_width, state.buffer.width - 2);
-
     const bb_coords = relativeWidgetPosition(
-        state.buffer.width, state.buffer.height,
-        bb_width, bb_height,
-        state.config.box_position_h, state.config.box_position_v
+        state.buffer.width,
+        state.buffer.height,
+        bb_width,
+        bb_height,
+        state.config.box_position_h,
+        state.config.box_position_v,
     );
 
     const h_position = bb_coords[0];
@@ -2426,9 +2426,12 @@ fn positionWidgets(ptr: *anyopaque) !void {
     if (state.config.bigclock != .none) {
         if (state.config.bigclock_position_detached) {
             const bd_coords = relativeWidgetPosition(
-                state.buffer.width, state.buffer.height,
-                clock_text_len, BigLabel.CHAR_HEIGHT,
-                state.config.bigclock_position_h, state.config.bigclock_position_v
+                state.buffer.width,
+                state.buffer.height,
+                clock_text_len,
+                BigLabel.CHAR_HEIGHT,
+                state.config.bigclock_position_h,
+                state.config.bigclock_position_v,
             );
 
             state.bigclock_label.positionXY(TerminalBuffer.START_POSITION
