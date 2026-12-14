@@ -1,5 +1,6 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
+const GameOfLifeMode = @import("../enums.zig").GameOfLifeMode;
 
 const ly_ui = @import("ly-ui");
 const Cell = ly_ui.Cell;
@@ -12,19 +13,20 @@ const TimeOfDay = interop.TimeOfDay;
 
 const GameOfLife = @This();
 
-// Visual styles - using block characters like other animations
-const ALIVE_CHAR: u21 = 0x2588; // Full block █
-const DEAD_CHAR: u21 = ' ';
 const NEIGHBOR_DIRS = [_][2]i8{
     .{ -1, -1 }, .{ -1, 0 }, .{ -1, 1 },
     .{ 0, -1 },  .{ 0, 1 },  .{ 1, -1 },
     .{ 1, 0 },   .{ 1, 1 },
 };
 
+//                                     dead    ▀       ▄       █
+const halfblock_mode_chars: [4]u21 = .{' ', 0x2580, 0x2584, 0x2588};
+
 instance: ?Widget = null,
 start_time: TimeOfDay,
 allocator: Allocator,
 terminal_buffer: *TerminalBuffer,
+game_mode: GameOfLifeMode,
 current_grid: []bool,
 next_grid: []bool,
 frame_counter: usize,
@@ -36,14 +38,17 @@ initial_density: f32,
 animate: *bool,
 timeout_sec: u12,
 animation_frame_delay: u16,
-dead_cell: Cell,
 width: usize,
 height: usize,
+
 // Where N is the amount of neighbors, determines if the cell can survive/be born
 // by checking if the Nth bit (where if N == 0, it is the least significant bit,
 // or 2 to the power of 0) is set to 1.
 cell_survival: u9,
 cell_birth: u9,
+
+alive_cell: Cell,
+dead_cell: Cell,
 
 pub fn init(
     allocator: Allocator,
@@ -57,9 +62,12 @@ pub fn init(
     animation_frame_delay: u16,
     string_cell_survival: []const u8,
     string_cell_birth: []const u8,
+    gameoflife_mode: GameOfLifeMode,
 ) !GameOfLife {
-    const width = terminal_buffer.width;
-    const height = terminal_buffer.height;
+
+    const grid_scale = gridScaleFromConfig(gameoflife_mode);
+    const width = terminal_buffer.width * grid_scale.x;
+    const height = terminal_buffer.height * grid_scale.y;
     const grid_size = width * height;
 
     const current_grid = try allocator.alloc(bool, grid_size);
@@ -81,12 +89,15 @@ pub fn init(
         .animate = animate,
         .timeout_sec = timeout_sec,
         .animation_frame_delay = animation_frame_delay,
-        .dead_cell = .{ .ch = DEAD_CHAR, .fg = @intCast(TerminalBuffer.Color.DEFAULT), .bg = terminal_buffer.bg },
         .width = width,
         .height = height,
         .cell_birth = 0,
         .cell_survival = 0,
+        .game_mode = gameoflife_mode,
+        .dead_cell = .{ .ch = ' ', .fg = fg_color, .bg = terminal_buffer.bg },
+        .alive_cell = .{ .ch = 0x2588, .fg = fg_color, .bg = terminal_buffer.bg }, //0x2588 is █
     };
+
     for (string_cell_survival) |c| switch (c) {
         '0'...'8' => game.cell_survival |= (@as(u9, 1) << @truncate(@as(u9, c - '0'))),
         else => {},
@@ -124,8 +135,9 @@ fn deinit(self: *GameOfLife) void {
 }
 
 fn realloc(self: *GameOfLife) !void {
-    const new_width = self.terminal_buffer.width;
-    const new_height = self.terminal_buffer.height;
+    const scale = gridScaleFromConfig(self.game_mode);
+    const new_width = self.terminal_buffer.width * scale.x;
+    const new_height = self.terminal_buffer.height * scale.y;
     const new_size = new_width * new_height;
 
     const current_grid = try self.allocator.realloc(self.current_grid, new_size);
@@ -138,6 +150,13 @@ fn realloc(self: *GameOfLife) !void {
 
     self.initializeGrid();
     self.generation = 0;
+}
+
+fn gridScaleFromConfig(mode: GameOfLifeMode) struct {x: usize, y: usize} {
+    return switch (mode) {
+        .fullblock =>.{.x = 1, .y=1},
+        .halfblock =>.{.x = 1, .y=2},
+    };
 }
 
 fn draw(self: *GameOfLife) void {
@@ -157,13 +176,35 @@ fn draw(self: *GameOfLife) void {
     }
 
     // Render with the configured color
-    const alive_cell = Cell{ .ch = ALIVE_CHAR, .fg = self.fg_color, .bg = self.terminal_buffer.bg };
+    switch (self.game_mode) {
+        .fullblock => self.drawFullBlockMode(),
+        .halfblock => self.drawHalfBlockMode(),
+    }
+}
 
+fn drawFullBlockMode(self: *GameOfLife) void {
     for (0..self.height) |y| {
         const row_offset = y * self.width;
         for (0..self.width) |x| {
-            const cell = if (self.current_grid[row_offset + x]) alive_cell else self.dead_cell;
+            const cell = if (self.current_grid[row_offset + x]) self.alive_cell else self.dead_cell;
             cell.put(x, y) catch {};
+        }
+    }
+}
+
+fn drawHalfBlockMode(self: *GameOfLife) void {
+    var y: usize = 0;
+    while (y < self.height): (y += 2){
+        const upper_offset = y * self.width;
+        const lower_offset = (y + 1) * self.width;
+        for (0..self.width) |x| {
+            var char: u8 = 0;
+            char += if (self.current_grid[upper_offset + x]) 1 else 0;
+            char += if (self.current_grid[lower_offset + x]) 2 else 0;
+            const cell = Cell{ .ch = halfblock_mode_chars[char], .fg = self.fg_color, .bg = self.terminal_buffer.bg };
+            //We divide by 2 here because we are incrementing by 2 in the loop, and for plecing the
+            // char cell we need the y to be half of it's current value in the calculation.
+            cell.put(x, y >> 1) catch {}; //'>> 1' is effectively dividing by 2 here
         }
     }
 }

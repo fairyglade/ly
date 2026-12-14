@@ -1154,6 +1154,7 @@ pub fn main(init: std.process.Init) !void {
                 state.config.animation_frame_delay,
                 state.config.gameoflife_param_survival,
                 state.config.gameoflife_param_birth,
+                state.config.gameoflife_mode,
             );
             animation = game_of_life.widget();
         },

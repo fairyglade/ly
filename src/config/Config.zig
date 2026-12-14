@@ -2,6 +2,7 @@ const build_options = @import("build_options");
 
 const enums = @import("../enums.zig");
 const Animation = enums.Animation;
+const GameOfLifeMode = enums.GameOfLifeMode;
 const Input = enums.Input;
 const ViMode = enums.ViMode;
 const Bigclock = enums.Bigclock;
@@ -70,6 +71,7 @@ gameoflife_entropy_interval: usize = 10,
 gameoflife_fg: u32 = 0x0000FF00,
 gameoflife_frame_delay: usize = 6,
 gameoflife_initial_density: f32 = 0.4,
+gameoflife_mode: GameOfLifeMode = .fullblock,
 gameoflife_param_birth: []const u8 = "3",
 gameoflife_param_survival: []const u8 = "23",
 grab_focus_tty: ?u8 = null,

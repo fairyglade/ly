@@ -10,6 +10,11 @@ pub const Animation = enum {
     lua,
 };
 
+pub const GameOfLifeMode = enum {
+    fullblock, //Uses full block unicode character U+2588 █.
+    halfblock, //Uses half block unicode characters U+2585 ▅  and U+2580 ▀.
+};
+
 pub const DisplayServer = enum {
     wayland,
     shell,

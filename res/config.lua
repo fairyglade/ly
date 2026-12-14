@@ -328,6 +328,13 @@ ly = {
     -- 0.7+ -> Dense, chaotic patterns
     gameoflife_initial_density = 0.4,
 
+    -- Game of Life visual mode. Using different supported unicode characters based on the option.
+    -- fullblock -> (default) unicode char full block U+2588 █ as one cell representation.
+    -- halfblock -> unicode char half blocks U+2580 ▀ and U+2584 ▄ to represent two game of life cells
+    --              and full block U+2588 █ if both cells are alive in single character block,
+    --              increasing the grid size vertically.
+    gameoflife_mode = "fullblock",
+
     -- Sets the multiple amounts of neighbors needed for a cell to be born.
     -- Each numerical digit from 0 to 8 inclusive in this string becomes
     -- one of the targets required for this cell to be born.
