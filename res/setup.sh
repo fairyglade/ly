@@ -27,11 +27,12 @@ case $SHELL in
 */zsh)
     [ -z "$ZSH_NAME" ] && exec $SHELL "$0" "$@"
     [ -d "$CONFIG_DIRECTORY"/zsh ] && zdir="$CONFIG_DIRECTORY"/zsh || zdir="$CONFIG_DIRECTORY"
-    zhome=${ZDOTDIR:-"$HOME"}
     # zshenv is always sourced automatically.
     [ -f "$zdir"/zprofile ] && . "$zdir"/zprofile
+    zhome=${ZDOTDIR:-"$HOME"}
     [ -f "$zhome"/.zprofile ] && . "$zhome"/.zprofile
     [ -f "$zdir"/zlogin ] && . "$zdir"/zlogin
+    zhome=${ZDOTDIR:-"$HOME"}
     [ -f "$zhome"/.zlogin ] && . "$zhome"/.zlogin
     emulate -R sh
     ;;
