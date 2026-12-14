@@ -56,7 +56,7 @@ ly = {
     -- The character used to mask the password
     -- You can either type it directly as a UTF-8 character (like *), or use a UTF-32
     -- codepoint (for example 0x2022 for a bullet point)
-    -- If null, the password will be hidden
+    -- If nil, the password will be hidden
     -- Note: you can use a # by escaping it like so: \#
     asterisk = '*',
 
@@ -80,17 +80,17 @@ ly = {
     --   - /usr/share/wayland-sessions/ (for Wayland sessions)
     -- Use the filename without .desktop extension, the Name field inside the file or the value of the DesktopNames field
     -- Examples: "i3", "sway", "gnome", "plasma", "xfce"
-    -- If null, automatic login is disabled
+    -- If nil, automatic login is disabled
     auto_login_session = nil,
 
     -- Username to automatically log in
     -- Must be a valid user on the system
-    -- If null, automatic login is disabled
+    -- If nil, automatic login is disabled
     auto_login_user = nil,
 
     -- Identifier for battery whose charge to display at top left
     -- Primary battery is usually BAT0 or BAT1
-    -- If set to null, battery status won't be shown
+    -- If set to nil, battery status won't be shown
     -- Unused on FreeBSD (a sysctl is used there)
     battery_id = nil,
 
@@ -111,7 +111,7 @@ ly = {
     bigclock_seconds = false,
 
     -- Foreground color of the bigclock's outline
-    -- If null, no outline is drawn
+    -- If nil, no outline is drawn
     bigclock_outline_fg = nil,
 
     -- Detach bigclock from the login box to position it freely
@@ -139,28 +139,28 @@ ly = {
     box_position_v = 0.5,
 
     -- Title to show at the top of the main box
-    -- If set to null, none will be shown
+    -- If set to nil, none will be shown
     box_title = nil,
 
     -- Brightness decrease command
     brightness_down_cmd = "$PREFIX_DIRECTORY/bin/brightnessctl -q -n s 10%-",
 
     -- Brightness decrease key combination
-    -- If null, the keybind is disabled and isn't shown
+    -- If nil, the keybind is disabled and isn't shown
     brightness_down_key = "F5",
 
     -- Brightness increase command
     brightness_up_cmd = "$PREFIX_DIRECTORY/bin/brightnessctl -q -n s +10%",
 
     -- Brightness increase key combination
-    -- If null, the keybind is disabled and isn't shown
+    -- If nil, the keybind is disabled and isn't shown
     brightness_up_key = "F6",
 
     -- Erase password input on failure
     clear_password = false,
 
     -- Format string for clock in top right corner (see strftime specification). Example: %c
-    -- If null, the clock won't be shown
+    -- If nil, the clock won't be shown
     clock = nil,
 
     -- CMatrix animation foreground color id
@@ -225,7 +225,7 @@ ly = {
 
     -- For custom binds: the horizontal limit in characters for each
     -- line of custom binds before moving on to the next.
-    -- If null, defaults to the width of the terminal instead.
+    -- If nil, defaults to the width of the terminal instead.
     custom_bind_width = nil,
 
     -- Custom sessions directory
@@ -343,7 +343,7 @@ ly = {
     -- Sets the TTY on which to always grab focus on.
     -- This is useful if you want to have deterministic behavior when starting
     -- Ly on multiple TTYs simultaneously.
-    -- If null, Ly will always try to grab focus on the TTY it is launched on,
+    -- If nil, Ly will always try to grab focus on the TTY it is launched on,
     -- even if multiple instances are launched.
     grab_focus_tty = nil,
 
@@ -351,14 +351,14 @@ ly = {
     hide_borders = false,
 
     -- Command executed when no input is detected for a certain time
-    -- If null, no command will be executed
+    -- If nil, no command will be executed
     inactivity_cmd = nil,
 
     -- Executes a command after a certain amount of seconds
     inactivity_delay = 0,
 
     -- Initial text to show on the info line
-    -- If set to null, the info line defaults to the hostname
+    -- If set to nil, the info line defaults to the hostname
     initial_info_text = nil,
 
     -- Input boxes length
@@ -369,7 +369,7 @@ ly = {
     lang = "en",
 
     -- Command executed when logging in
-    -- If null, no command will be executed
+    -- If nil, no command will be executed
     -- Important: the code itself must end with `exec "$@"` in order to launch the session!
     -- You can also set environment variables in there, they'll persist until logout
     login_cmd = nil,
@@ -379,7 +379,7 @@ ly = {
     login_defs_path = "/etc/login.defs",
 
     -- Command executed when logging out
-    -- If null, no command will be executed
+    -- If nil, no command will be executed
     -- Important: the session will already be terminated when this command is executed, so
     -- no need to add `exec "$@"` at the end
     logout_cmd = nil,
@@ -388,7 +388,7 @@ ly = {
     lua_animation_file = "$CONFIG_DIRECTORY/ly/example.lua",
 
     -- General log file path
-    -- If null, syslog will be used instead
+    -- If nil, syslog will be used instead
     ly_log = "/var/log/ly.log",
 
     -- Main box horizontal margin
@@ -401,15 +401,15 @@ ly = {
     numlock = false,
 
     -- Default path
-    -- If null, ly doesn't set a path
+    -- If nil, ly doesn't set a path
     path = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 
     -- Specifies the key combination used for restart
-    -- If null, the keybind is disabled and isn't shown
+    -- If nil, the keybind is disabled and isn't shown
     restart_key = "F2",
 
     -- Absolute directory for the save file
-    -- If null, current desktop & login won't be saved nor loaded
+    -- If nil, current desktop & login won't be saved nor loaded
     save_file_dir = "$CONFIG_DIRECTORY/ly",
 
     -- Service name (set to ly to use the provided pam config file)
@@ -421,7 +421,7 @@ ly = {
     -- Important: due to technical limitations, X11, shell sessions as well as
     -- launching session via KMSCON aren't supported, which means you won't get any
     -- logs from those sessions.
-    -- If null, no session log will be created
+    -- If nil, no session log will be created
     session_log = ".local/state/ly-session.log",
 
     -- Setup command
@@ -432,11 +432,11 @@ ly = {
     shell = true,
 
     -- Specifies the key combination used for showing the password
-    -- If null, the keybind is disabled and isn't shown
+    -- If nil, the keybind is disabled and isn't shown
     show_password_key = "F7",
 
     -- Specifies the key combination used for shutdown
-    -- If null, the keybind is disabled and isn't shown
+    -- If nil, the keybind is disabled and isn't shown
     shutdown_key = "F1",
 
     -- Command executed when starting Ly (before the TTY is taken control of)
@@ -461,7 +461,7 @@ ly = {
     -- Wayland desktop environments
     -- You can specify multiple directories,
     -- e.g. $PREFIX_DIRECTORY/share/wayland-sessions:$PREFIX_DIRECTORY/local/share/wayland-sessions
-    -- If null, Wayland sessions will not be shown
+    -- If nil, Wayland sessions will not be shown
     waylandsessions = "$PREFIX_DIRECTORY/share/wayland-sessions",
 
     -- Xorg server command
@@ -470,20 +470,20 @@ ly = {
 
     -- Xorg virtual terminal number
     -- Mostly useful for FreeBSD where choosing the current TTY causes issues
-    -- If null, the current TTY will be chosen
+    -- If nil, the current TTY will be chosen
     x_vt = nil,
 
     -- Xorg xauthority edition tool
     xauth_cmd = "$PREFIX_DIRECTORY/bin/xauth",
 
     -- xinitrc
-    -- If null, the xinitrc session will be hidden
+    -- If nil, the xinitrc session will be hidden
     xinitrc = "~/.xinitrc",
 
     -- Xorg desktop environments
     -- You can specify multiple directories,
     -- e.g. $PREFIX_DIRECTORY/share/xsessions:$PREFIX_DIRECTORY/local/share/xsessions
-    -- If null, X11 sessions will not be shown
+    -- If nil, X11 sessions will not be shown
     xsessions = "$PREFIX_DIRECTORY/share/xsessions",
 
     -- Custom Commands and Labels:
