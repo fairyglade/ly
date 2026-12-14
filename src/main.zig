@@ -479,7 +479,7 @@ pub fn main(init: std.process.Init) !void {
     const act = std.posix.Sigaction{
         .handler = .{ .handler = &signalHandler },
         .mask = std.posix.sigemptyset(),
-        .flags = 0,
+        .flags = std.posix.SA.RESTART,
     };
     std.posix.sigaction(std.posix.SIG.TERM, &act, null);
 

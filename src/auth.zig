@@ -198,7 +198,7 @@ pub fn authenticate(
         const act = std.posix.Sigaction{
             .handler = .{ .handler = &sessionSignalHandler },
             .mask = std.posix.sigemptyset(),
-            .flags = 0,
+            .flags = std.posix.SA.RESTART,
         };
         std.posix.sigaction(std.posix.SIG.TERM, &act, null);
 
@@ -441,7 +441,7 @@ fn getFreeDisplay(io: std.Io) !u8 {
         if (interop.isError(std.posix.system.access(xlock.ptr, std.posix.F_OK))) break;
         // a killed X server leaves its lock and socket; reuse the display only if we can remove them
         const pid = getXPid(io, i) catch continue;
-        std.posix.kill(pid, @fromBackingInt(@intCast(0))) catch |e| if (e == error.ProcessNotFound) {
+        std.posix.kill(pid, @fromBackingInt(0)) catch |e| if (e == error.ProcessNotFound) {
             const sock = try std.fmt.bufPrint(&sock_buf, "/tmp/.X11-unix/X{d}", .{i});
             std.Io.Dir.deleteFileAbsolute(io, sock) catch |err| if (err != error.FileNotFound) continue;
             std.Io.Dir.deleteFileAbsolute(io, xlock) catch continue;
