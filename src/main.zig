@@ -243,12 +243,15 @@ pub fn main(init: std.process.Init) !void {
     if (maybe_res) |*res| {
         if (res.args.help != 0) {
             try clap.help(stderr, clap.Help, &params, .{});
+            try stderr.writeAll("note: if you want to configure Ly, please check the config file, which is located at " ++ build_options.config_directory ++ "/ly/config.lua or " ++ build_options.config_directory ++ "/ly/config.ini.");
+            try stderr.flush();
 
-            std.log.info("note: if you want to configure Ly, please check the config file, which is located at " ++ build_options.config_directory ++ "/ly/config.lua or " ++ build_options.config_directory ++ "/ly/config.ini.", .{});
             std.process.exit(0);
         }
         if (res.args.version != 0) {
-            std.log.info("ly version " ++ build_options.version, .{});
+            try stderr.writeAll("ly version " ++ build_options.version);
+            try stderr.flush();
+
             std.process.exit(0);
         }
         if (res.args.config) |path| config_parent_path = path;
@@ -269,18 +272,25 @@ pub fn main(init: std.process.Init) !void {
             defer parser.deinit();
 
             for (parser.errors().items) |err| {
-                std.log.err(
+                try stderr.print(
                     "failed to convert value '{s}' of option '{s}' to type '{s}': {s}",
                     .{ err.value, err.key, err.type_name, err.error_name },
                 );
             }
 
             if (parser.maybe_load_error()) |err| {
-                std.log.err("failed to load config file: {s}", .{@errorName(err)});
+                try stderr.print(
+                    "failed to load config file: {s}",
+                    .{@errorName(err)},
+                );
+                try stderr.flush();
+
                 std.process.exit(1);
             }
 
-            std.log.info("no errors detected!", .{});
+            try stderr.writeAll("no errors detected!");
+            try stderr.flush();
+
             std.process.exit(0);
         }
     }
