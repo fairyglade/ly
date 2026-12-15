@@ -159,5 +159,6 @@ fn update(self: *Doom, _: *anyopaque) !void {
 }
 
 fn calculateTimeout(self: *Doom, _: *anyopaque) !?usize {
+    if (!self.animate.*) return null;
     return self.frame_delay;
 }

@@ -128,5 +128,6 @@ fn update(self: *ColorMix, _: *anyopaque) !void {
 }
 
 fn calculateTimeout(self: *ColorMix, _: *anyopaque) !?usize {
+    if (!self.animate.*) return null;
     return self.frame_delay;
 }

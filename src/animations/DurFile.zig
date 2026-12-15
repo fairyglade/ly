@@ -561,5 +561,6 @@ fn update(self: *DurFile, _: *anyopaque) !void {
 }
 
 fn calculateTimeout(self: *DurFile, _: *anyopaque) !?usize {
+    if (!self.animate.*) return null;
     return self.frame_delay;
 }
