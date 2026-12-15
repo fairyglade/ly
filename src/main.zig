@@ -1100,8 +1100,8 @@ pub fn main(init: std.process.Init) !void {
     var animation: ?*Widget = null;
     switch (state.config.animation) {
         .none => {},
-        .doom => {
-            var doom = try Doom.init(
+        .doom => blk: {
+            var doom = Doom.init(
                 state.allocator,
                 &state.buffer,
                 state.config.doom_top_color,
@@ -1112,11 +1112,18 @@ pub fn main(init: std.process.Init) !void {
                 &state.animate,
                 state.config.animation_timeout_sec,
                 state.config.animation_frame_delay,
-            );
+            ) catch |err| {
+                try state.info_line.addMessage(
+                    @errorName(err),
+                    state.config.error_bg,
+                    state.config.error_fg,
+                );
+                break :blk;
+            };
             animation = doom.widget();
         },
-        .matrix => {
-            var matrix = try Matrix.init(
+        .matrix => blk: {
+            var matrix = Matrix.init(
                 state.allocator,
                 &state.buffer,
                 state.config.cmatrix_fg,
@@ -1126,11 +1133,18 @@ pub fn main(init: std.process.Init) !void {
                 &state.animate,
                 state.config.animation_timeout_sec,
                 state.config.animation_frame_delay,
-            );
+            ) catch |err| {
+                try state.info_line.addMessage(
+                    @errorName(err),
+                    state.config.error_bg,
+                    state.config.error_fg,
+                );
+                break :blk;
+            };
             animation = matrix.widget();
         },
-        .colormix => {
-            var color_mix = try ColorMix.init(
+        .colormix => blk: {
+            var color_mix = ColorMix.init(
                 &state.buffer,
                 state.config.colormix_col1,
                 state.config.colormix_col2,
@@ -1138,11 +1152,18 @@ pub fn main(init: std.process.Init) !void {
                 &state.animate,
                 state.config.animation_timeout_sec,
                 state.config.animation_frame_delay,
-            );
+            ) catch |err| {
+                try state.info_line.addMessage(
+                    @errorName(err),
+                    state.config.error_bg,
+                    state.config.error_fg,
+                );
+                break :blk;
+            };
             animation = color_mix.widget();
         },
-        .gameoflife => {
-            var game_of_life = try GameOfLife.init(
+        .gameoflife => blk: {
+            var game_of_life = GameOfLife.init(
                 state.allocator,
                 &state.buffer,
                 state.config.gameoflife_fg,
@@ -1155,11 +1176,18 @@ pub fn main(init: std.process.Init) !void {
                 state.config.gameoflife_param_survival,
                 state.config.gameoflife_param_birth,
                 state.config.gameoflife_mode,
-            );
+            ) catch |err| {
+                try state.info_line.addMessage(
+                    @errorName(err),
+                    state.config.error_bg,
+                    state.config.error_fg,
+                );
+                break :blk;
+            };
             animation = game_of_life.widget();
         },
-        .dur => {
-            var dur = try DurFile.init(
+        .dur => blk: {
+            var dur = DurFile.init(
                 state.allocator,
                 state.io,
                 &state.buffer,
@@ -1172,11 +1200,18 @@ pub fn main(init: std.process.Init) !void {
                 &state.animate,
                 state.config.animation_timeout_sec,
                 state.config.animation_frame_delay,
-            );
+            ) catch |err| {
+                try state.info_line.addMessage(
+                    @errorName(err),
+                    state.config.error_bg,
+                    state.config.error_fg,
+                );
+                break :blk;
+            };
             animation = dur.widget();
         },
-        .lua => {
-            var lua = try Lua.init(
+        .lua => blk: {
+            var lua = Lua.init(
                 state.io,
                 state.allocator,
                 &state.log_file,
@@ -1189,7 +1224,14 @@ pub fn main(init: std.process.Init) !void {
                 state.config.error_bg,
                 state.lang,
                 state.config.full_color,
-            );
+            ) catch |err| {
+                try state.info_line.addMessage(
+                    @errorName(err),
+                    state.config.error_bg,
+                    state.config.error_fg,
+                );
+                break :blk;
+            };
             animation = lua.widget();
         },
     }
