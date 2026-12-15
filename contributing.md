@@ -78,7 +78,7 @@ some cases (e.g. if the changes are still work-in-progress), so they may
 temporarily be ommitted for a certain period of time until the changes are fully
 ready to be reviewed, for instance.
 
-[^1]: It is also understood that some of these problems aren't new. For example, if you're using a computer, you are using a device containing silicium in it, whose extraction is very polluting. If you're using a phone, you're most likely also using a Lithium-based battery with similar catastrophic effects to the environment (and [so much more...](https://www.fairphone.com/impact-report)). Nothing is perfect.
+[^1]: It is also understood that some of these problems aren't new. For example, if you're using a computer, you are using a device containing silicon in it, whose extraction is very polluting. If you're using a phone, you're most likely also using a Lithium-based battery with similar catastrophic effects to the environment (and [so much more...](https://www.fairphone.com/impact-report)). Nothing is perfect.
 
 [^2]: And on a more personal note, it'd also be hypocritical for me to ban LLMs altogether considering I use them (albeit never for coding).
 
