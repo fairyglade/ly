@@ -723,6 +723,7 @@ fn handleKeybind(
     tb_event: termbox.tb_event,
 ) !?std.ArrayList(keyboard.Key) {
     var keys = try keyboard.getKeyList(allocator, tb_event);
+    errdefer keys.deinit(allocator);
 
     for (keys.items) |key| {
         if (self.keybinds.get(key)) |binding| {
