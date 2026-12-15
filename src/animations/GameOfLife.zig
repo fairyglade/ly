@@ -20,7 +20,7 @@ const NEIGHBOR_DIRS = [_][2]i8{
 };
 
 //                                     dead    ▀       ▄       █
-const halfblock_mode_chars: [4]u21 = .{' ', 0x2580, 0x2584, 0x2588};
+const halfblock_mode_chars: [4]u21 = .{ ' ', 0x2580, 0x2584, 0x2588 };
 
 instance: ?Widget = null,
 start_time: TimeOfDay,
@@ -64,7 +64,6 @@ pub fn init(
     string_cell_birth: []const u8,
     gameoflife_mode: GameOfLifeMode,
 ) !GameOfLife {
-
     const grid_scale = gridScaleFromConfig(gameoflife_mode);
     const width = terminal_buffer.width * grid_scale.x;
     const height = terminal_buffer.height * grid_scale.y;
@@ -152,10 +151,10 @@ fn realloc(self: *GameOfLife) !void {
     self.generation = 0;
 }
 
-fn gridScaleFromConfig(mode: GameOfLifeMode) struct {x: usize, y: usize} {
+fn gridScaleFromConfig(mode: GameOfLifeMode) struct { x: usize, y: usize } {
     return switch (mode) {
-        .fullblock =>.{.x = 1, .y=1},
-        .halfblock =>.{.x = 1, .y=2},
+        .fullblock => .{ .x = 1, .y = 1 },
+        .halfblock => .{ .x = 1, .y = 2 },
     };
 }
 
@@ -194,7 +193,7 @@ fn drawFullBlockMode(self: *GameOfLife) void {
 
 fn drawHalfBlockMode(self: *GameOfLife) void {
     var y: usize = 0;
-    while (y < self.height): (y += 2){
+    while (y < self.height) : (y += 2) {
         const upper_offset = y * self.width;
         const lower_offset = (y + 1) * self.width;
         for (0..self.width) |x| {

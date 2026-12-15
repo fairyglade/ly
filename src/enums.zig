@@ -33,18 +33,18 @@ pub const Input = enum {
     /// moves backwards. If `wrap` is true, then the entry will wrap back around
     pub fn move(self: *Input, reverse: bool, wrap: bool) void {
         const maxNum = @typeInfo(Input).@"enum".fields.len - 1;
-        const selfNum = @intFromEnum(self.*);
+        const selfNum = @backingInt(self.*);
         if (reverse) {
             if (wrap) {
-                self.* = @enumFromInt(selfNum -% 1);
+                self.* = @fromBackingInt(@intCast(selfNum -% 1));
             } else if (selfNum != 0) {
-                self.* = @enumFromInt(selfNum - 1);
+                self.* = @fromBackingInt(@intCast(selfNum - 1));
             }
         } else {
             if (wrap) {
-                self.* = @enumFromInt(selfNum +% 1);
+                self.* = @fromBackingInt(@intCast(selfNum +% 1));
             } else if (selfNum != maxNum) {
-                self.* = @enumFromInt(selfNum + 1);
+                self.* = @fromBackingInt(@intCast(selfNum + 1));
             }
         }
     }
