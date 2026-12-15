@@ -218,6 +218,7 @@ fn update(self: *GameOfLife, _: *anyopaque) !void {
 }
 
 fn calculateTimeout(self: *GameOfLife, _: *anyopaque) !?usize {
+    if (!self.animate.*) return null;
     return self.animation_frame_delay;
 }
 

@@ -275,16 +275,45 @@ pub fn runEventLoop(
             TerminalBuffer.presentBuffer() catch {};
         }
 
+        var maybe_event_timeout = maybe_timeout;
+
         if (inactivity_event_fn) |inactivity_fn| {
             const time = try interop.getTimeOfDay();
 
-            if (!inactivity_cmd_ran and time.seconds - inactivity_time_start.seconds > inactivity_delay) {
+            if (time.seconds < inactivity_time_start.seconds) {
+                inactivity_time_start = time;
+            }
+
+            const inactive_seconds =
+                time.seconds - inactivity_time_start.seconds;
+
+            if (!inactivity_cmd_ran and inactive_seconds > inactivity_delay) {
                 try @call(.auto, inactivity_fn, .{context});
                 inactivity_cmd_ran = true;
+                self.update = true;
+                continue;
+            }
+
+            if (!inactivity_cmd_ran) {
+                const remaining_seconds =
+                    inactivity_delay - inactive_seconds + 1;
+                const inactivity_timeout: usize = @intCast(
+                    remaining_seconds * 1000 -
+                        @divTrunc(time.microseconds, 1000) + 1,
+                );
+
+                if (maybe_event_timeout == null or
+                    inactivity_timeout < maybe_event_timeout.?)
+                {
+                    maybe_event_timeout = inactivity_timeout;
+                }
             }
         }
 
-        const event_error = if (maybe_timeout) |timeout| termbox.tb_peek_event(&event, @intCast(timeout)) else termbox.tb_poll_event(&event);
+        const event_error = if (maybe_event_timeout) |timeout|
+            termbox.tb_peek_event(&event, @intCast(timeout))
+        else
+            termbox.tb_poll_event(&event);
 
         self.update = maybe_timeout != null or event_error >= 0;
 

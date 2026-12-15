@@ -216,6 +216,7 @@ fn update(self: *Matrix, _: *anyopaque) !void {
 }
 
 fn calculateTimeout(self: *Matrix, _: *anyopaque) !?usize {
+    if (!self.animate.*) return null;
     return self.frame_delay;
 }
 
