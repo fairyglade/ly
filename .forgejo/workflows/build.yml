@@ -1,0 +1,25 @@
+on: [pull_request]
+name: Build and check formatting
+jobs:
+  zig-build:
+    name: Run zig build
+    runs-on: debian-13
+    steps:
+      - run: apt update
+      - run: apt install -y nodejs xz-utils build-essential libpam0g-dev libxcb-xkb-dev
+      - uses: https://codeberg.org/mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: actions/checkout@v7
+      - run: zig build
+  zig-fmt:
+    name: Run zig fmt
+    runs-on: debian-13
+    steps:
+      - run: apt update
+      - run: apt install -y nodejs xz-utils build-essential libpam0g-dev libxcb-xkb-dev
+      - uses: https://codeberg.org/mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+      - uses: actions/checkout@v7
+      - run: zig fmt --check . --exclude zig-pkg --exclude ly-ui/zig-pkg --exclude ly-core/zig-pkg
